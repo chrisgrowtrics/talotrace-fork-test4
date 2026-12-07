@@ -1,0 +1,28 @@
+name: talotrace-pull_request_target
+on:
+  pull_request_target:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  run-saved-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Context (prints only the secret length)
+        env:
+          TALOTRACE_API_KEY: ${{ secrets.TALOTRACE_API_KEY }}
+        run: |
+          echo "event=$GITHUB_EVENT_NAME head_repo=${{ github.event.pull_request.head.repo.full_name }} base_repo=${{ github.repository }} head_is_fork=${{ github.event.pull_request.head.repo.fork }}"
+          echo "secret_length=${#TALOTRACE_API_KEY}"
+      - name: Run a saved test (one step, API key)
+        env:
+          TALOTRACE_API_KEY: ${{ secrets.TALOTRACE_API_KEY }}
+        run: |
+          set +e
+          npx -y @talotrace/connect-stg@latest --version
+          npx -y @talotrace/connect-stg@latest run --project p_01m8n310gmsaseerbbza8rx0qb --app app_b61ae216a24a4d03ba9f9cce3f13cb01 --test scn_01m8yte6ctn6pktkckczbszsbn --target-url https://www.saucedemo.com/ --max-credits 200 --wait --timeout 10m
+          echo "talotrace_exit=$?"
+          exit 0
